@@ -6,7 +6,7 @@ import { iniciarEscenas } from "./escenas.js";
 import { explicarFormulario } from "./explicaciones.js";
 import { crearMapa } from "./mapa.js";
 import { pintarPorque } from "./porque.js";
-import { cabe, ordenar, pintarRanking } from "./ranking.js";
+import { entra, ordenar, pintarRanking } from "./ranking.js";
 import { cargarResultados, consultarEscenario, cerca } from "./resultados.js";
 import { IDIOMA, LOCALE, cambiarIdioma, cambiarTema, iniciarIdioma, temaActual } from "./idioma.js";
 
@@ -217,9 +217,9 @@ async function iniciar() {
       } else if (pres) {
         estado.textContent += ` Tu presupuesto alcanza en ${pres.alcanza.toLocaleString(LOCALE)} municipios.`;
       }
-      // Puesto de cada municipio con la fórmula de viabilidad para este proyecto. Solo tienen
-      // puesto los municipios donde llega el presupuesto; el resto no sale en el ranking.
-      const ordenados = ordenar(consulta.municipios.filter(cabe));
+      // Puesto de cada municipio con la fórmula de viabilidad para este proyecto. Solo tienen puesto
+      // los que cumplen la latencia y el % sin emisiones y donde llega el presupuesto; el resto no sale en el ranking.
+      const ordenados = ordenar(consulta.municipios.filter(entra));
       ordenados.forEach((m, i) => { m.puesto_viabilidad = i + 1; m.total_viabilidad = ordenados.length; });
       if (!ordenados.length) ordenados.push(...ordenar(consulta.municipios));
       ranking = pintarRanking($("#ranking"), consulta, {

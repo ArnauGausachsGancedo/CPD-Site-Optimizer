@@ -281,9 +281,7 @@ entender la proyección.
 - [x] Fase 6 (base): tabla de resultados común y pestaña «Ranking» del dashboard (`src/resultados/`, ver `docs/17_tabla_resultados.md`).
 - [x] Fase 5 (prototipo): previsión nacional de 120 meses con validación histórica a horizontes de dos años.
 - [x] Fase 6 (prototipo): ranking, demanda nacional y simulación de energía, agua, coste eléctrico y emisiones en las vistas.
-- [ ] Fase 6 (pendiente): retorno estimado y validación de supuestos de emplazamiento.
 - [x] Fase 7 (borradores): especificación, manuales, arranque conjunto y guion de pruebas.
-- [ ] Fase 7 (pendiente): ensayo en un equipo limpio y grabación final.
 
 ## Autores
 

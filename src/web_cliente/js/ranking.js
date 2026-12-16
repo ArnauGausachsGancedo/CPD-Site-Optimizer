@@ -17,6 +17,14 @@ const veredicto = (m) => m.viabilidad?.veredicto ?? "sin veredicto";
 const nota = (m) => m.viabilidad?.nota_global ?? m.indice_base ?? m.indice ?? null;
 const bruta = (m) => m.viabilidad?.nota_bruta ?? m.formula?.nota_bruta ?? null;
 
+// ¿Le llega el presupuesto del usuario para construir aquí? Si falta la inversión o el
+// presupuesto, no se descarta. El presupuesto no cambia el orden: solo quita del ranking
+// los municipios donde construir cuesta más de lo que el usuario puede gastar.
+export const cabe = (m) => {
+  const s = m.simulacion;
+  return s?.capex_millones == null || s.presupuesto_millones == null || s.capex_millones <= s.presupuesto_millones;
+};
+
 export function ordenar(municipios) {
   return [...municipios].sort((a, b) =>
     (ORDEN[veredicto(a)] ?? 3) - (ORDEN[veredicto(b)] ?? 3)
@@ -26,7 +34,9 @@ export function ordenar(municipios) {
 }
 
 export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar }) {
-  const todos = ordenar(consulta.municipios);
+  const todos = ordenar(consulta.municipios.filter(cabe));
+  const fuera = consulta.municipios.length - todos.length;
+  const minimo = consulta.presupuesto?.minimo;
   const comunidades = [...new Set(todos.map((m) => m.ccaa).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   const cuenta = (v) => todos.filter((m) => veredicto(m) === v).length;
   const estado = { ver: "viable", ccaa: "", cuantos: 25 };
@@ -45,6 +55,7 @@ export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar })
       <span class="sello sello--condiciones">${numero.format(cuenta("viable con condiciones"))} con condiciones</span>
       <span class="sello sello--no-viable">${numero.format(cuenta("no viable"))} no viables</span>
     </div>
+    ${fuera ? `<p class="ranking__presupuesto">${fuera === 1 ? "1 municipio no sale" : `${numero.format(fuera)} municipios no salen`} porque tu presupuesto no llega.</p>` : ""}
     <div class="ranking__filtros">
       <label>Mostrar
         <select data-filtro="ver">
@@ -77,7 +88,11 @@ export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar })
         <span class="sello sello--${CLASE[v] ?? "sin"}">${escapar(v)}</span>
         ${motivo ? `<small class="ranking__motivo">${escapar(motivo)}</small>` : ""}
       </button></li>`;
-    }).join("") : `<li class="ranking__vacio">Ningún municipio con este filtro. Prueba con «Viables y con condiciones»
+    }).join("") : !todos.length && fuera
+      ? `<li class="ranking__vacio">Tu presupuesto no llega en ningún municipio.${minimo
+        ? ` El mínimo para este proyecto es ${decimal.format(minimo.millones)} M€ (en ${escapar(minimo.municipio)}, el municipio con el suelo más barato).`
+        : ""}</li>`
+      : `<li class="ranking__vacio">Ningún municipio con este filtro. Prueba con «Viables y con condiciones»
       o cambia la potencia o la refrigeración del proyecto.</li>`;
   }
 

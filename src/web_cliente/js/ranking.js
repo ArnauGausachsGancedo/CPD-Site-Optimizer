@@ -25,6 +25,18 @@ export const cabe = (m) => {
   return s?.capex_millones == null || s.presupuesto_millones == null || s.capex_millones <= s.presupuesto_millones;
 };
 
+// Requisitos del formulario que el municipio no cumple aunque la red y el agua sí: el % mínimo
+// de generación sin emisiones y la latencia máxima (src/models/escenarios.py). Igual que con el
+// presupuesto, esos municipios no salen en el ranking.
+const FUERA_DEL_FILTRO = new Set([
+  "Generación sin emisiones inferior al mínimo o sin dato",
+  "Latencia estimada superior al máximo",
+]);
+export const cumpleRequisitos = (m) => !FUERA_DEL_FILTRO.has(m.estado);
+
+// Lo que entra en el ranking: cumple los requisitos del formulario y le llega el presupuesto.
+export const entra = (m) => cumpleRequisitos(m) && cabe(m);
+
 export function ordenar(municipios) {
   return [...municipios].sort((a, b) =>
     (ORDEN[veredicto(a)] ?? 3) - (ORDEN[veredicto(b)] ?? 3)
@@ -34,8 +46,10 @@ export function ordenar(municipios) {
 }
 
 export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar }) {
-  const todos = ordenar(consulta.municipios.filter(cabe));
-  const fuera = consulta.municipios.length - todos.length;
+  const todos = ordenar(consulta.municipios.filter(entra));
+  const cumplen = consulta.municipios.filter(cumpleRequisitos);
+  const fueraRequisitos = consulta.municipios.length - cumplen.length;
+  const fuera = cumplen.filter((m) => !cabe(m)).length;
   const minimo = consulta.presupuesto?.minimo;
   const comunidades = [...new Set(todos.map((m) => m.ccaa).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
   const cuenta = (v) => todos.filter((m) => veredicto(m) === v).length;
@@ -55,6 +69,7 @@ export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar })
       <span class="sello sello--condiciones">${numero.format(cuenta("viable con condiciones"))} con condiciones</span>
       <span class="sello sello--no-viable">${numero.format(cuenta("no viable"))} no viables</span>
     </div>
+    ${fueraRequisitos ? `<p class="ranking__presupuesto">${fueraRequisitos === 1 ? "1 municipio no sale porque no cumple" : `${numero.format(fueraRequisitos)} municipios no salen porque no cumplen`} la latencia máxima o la electricidad limpia mínima.</p>` : ""}
     ${fuera ? `<p class="ranking__presupuesto">${fuera === 1 ? "1 municipio no sale" : `${numero.format(fuera)} municipios no salen`} porque tu presupuesto no llega.</p>` : ""}
     <div class="ranking__filtros">
       <label>Mostrar
@@ -88,7 +103,9 @@ export function pintarRanking(contenedor, consulta, { alSeleccionar, alCerrar })
         <span class="sello sello--${CLASE[v] ?? "sin"}">${escapar(v)}</span>
         ${motivo ? `<small class="ranking__motivo">${escapar(motivo)}</small>` : ""}
       </button></li>`;
-    }).join("") : !todos.length && fuera
+    }).join("") : !cumplen.length
+      ? `<li class="ranking__vacio">Ningún municipio cumple la latencia máxima o la electricidad limpia mínima. Prueba a subir la latencia o bajar la electricidad limpia.</li>`
+      : !todos.length && fuera
       ? `<li class="ranking__vacio">Tu presupuesto no llega en ningún municipio.${minimo
         ? ` El mínimo para este proyecto es ${decimal.format(minimo.millones)} M€ (en ${escapar(minimo.municipio)}, el municipio con el suelo más barato).`
         : ""}</li>`
